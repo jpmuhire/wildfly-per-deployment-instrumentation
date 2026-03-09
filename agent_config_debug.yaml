@@ -1,0 +1,102 @@
+# Extensions
+extensions:
+  health_check: # Health Check Extension
+    endpoint: 0.0.0.0:13133 # Health Check Endpoint
+
+# Receivers
+receivers:
+  hostmetrics: # Host Metrics Receiver
+    collection_interval: 10s # Collection Interval (1hr)
+    scrapers:
+      cpu: # CPU Scraper
+    process:
+      # mute_process_all_errors: true
+      scrape_process_delay: 30s
+      exclude:
+        names: ["kworker/.*"]
+        match_type: regexp
+      metrics:
+        process.cpu.utilization:
+          enabled: true
+        process.memory.utilization:
+          enabled: true
+  prometheus/wildfly: # Scrapes WildFly's built-in MicroProfile Metrics endpoint (JVM + server metrics)
+    config:
+      scrape_configs:
+        - job_name: wildfly
+          scrape_interval: 10s
+          static_configs:
+            - targets: ["localhost:9990"]
+          metrics_path: /metrics
+  otlp: # OTLP Receiver
+    protocols:
+      grpc: # Configure gRPC protocol (used by WildFly SmallRye OTel)
+        endpoint: "0.0.0.0:4317" # Endpoint to bind to
+      http: # Configure HTTP protocol
+        endpoint: "0.0.0.0:4318" # Endpoint to bind to
+
+# Exporters
+exporters:
+  debug:
+  debug/detailed: # Debug Exporter
+    verbosity: detailed # Detailed verbosity level
+  file: # File Exporter
+    path: "./agent.out" # Save path (OTLP/JSON)
+    append: false # Overwrite the file each time
+
+# Processors
+processors:
+  memory_limiter: # Limits memory usage
+    check_interval: 2s # Check interval
+    limit_mib: 512 # Memory limit in MiB
+  resourcedetection: # Resource Detection Processor
+    detectors: [system] # Detect system resources
+    override: true # Overwrites existing attributes
+  resource/add_mode: # Resource Processor
+    attributes:
+      - action: insert # Action to perform
+        key: otelcol.service.mode # Key name
+        value: "agent" # Key value
+  transform/setname: # Attributes Processor
+    error_mode: ignore
+    trace_statements:
+      - set(resource.attributes["service.name"], span.attributes["service.name"])
+
+# Connectors
+connectors:
+
+# Service Section - Enabled Pipelines
+service:
+  extensions:
+    - health_check # Health Check Extension
+  pipelines:
+    traces:
+      receivers:
+        - otlp # OTLP Receiver
+      processors:
+        - memory_limiter # Memory Limiter processor
+        - resourcedetection # Add system attributes to the data
+        - resource/add_mode # Add collector mode metadata
+        - transform/setname
+      exporters:
+        - debug/detailed # Debug Exporter
+    metrics:
+      receivers:
+        - otlp
+        #- hostmetrics
+        - prometheus/wildfly
+      processors:
+        - memory_limiter
+        - resourcedetection
+        - resource/add_mode
+      exporters:
+        - debug
+    logs: # Receives Splunk AlwaysOn Profiling data (exported as OTLP logs by the agent)
+      receivers:
+        - otlp
+      processors:
+        - memory_limiter
+        - resourcedetection
+        - resource/add_mode
+      exporters:
+        - debug
