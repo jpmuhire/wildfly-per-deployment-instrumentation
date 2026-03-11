@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Step 4: activate CDI (Contexts and Dependency Injection) in this deployment.
+    WildFly's OTel subsystem registers its JAX-RS tracing filter as a CDI bean.
+    Without this file the filter is never discovered and no spans are produced.
+    bean-discovery-mode="all" ensures all classes in the WAR are scanned for beans.
+-->
 <beans xmlns="https://jakarta.ee/xml/ns/jakartaee"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/beans_4_0.xsd"

@@ -35,7 +35,7 @@
         <extension module="org.wildfly.extension.metrics"/>
         <extension module="org.wildfly.extension.microprofile.config-smallrye"/>
         <extension module="org.wildfly.extension.microprofile.jwt-smallrye"/>
-        <extension module="org.wildfly.extension.opentelemetry"/>
+        <extension module="org.wildfly.extension.opentelemetry"/> <!-- Step 1: enable per-deployment OTel subsystem -->
         <extension module="org.wildfly.extension.request-controller"/>
         <extension module="org.wildfly.extension.security.manager"/>
         <extension module="org.wildfly.extension.undertow"/>
@@ -447,6 +447,7 @@
         <subsystem xmlns="urn:jboss:domain:naming:2.0">
             <remote-naming/>
         </subsystem>
+        <!-- Step 1: OTel subsystem — exports traces via gRPC to the OTel Collector on port 4317 -->
         <subsystem xmlns="urn:wildfly:opentelemetry:1.1">
             <exporter type="otlp" endpoint="http://localhost:4317"/>
             <span-processor type="batch"/>

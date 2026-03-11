@@ -28,19 +28,19 @@ to declare its own `service.name`.
 
 **WildFly (application server)**
 
-1. Enable the OpenTelemetry subsystem in `standalone.xml`
-2. Remove the Splunk Java agent from `standalone.conf`
+1. Enable the OpenTelemetry subsystem in [`standalone.xml`](wildfly-39.0.1.Final/standalone/configuration/standalone.xml)
+2. Remove the Splunk Java agent from [`standalone.conf`](wildfly-39.0.1.Final/bin/standalone.conf)
 
 **Deployed applications**
 
-3. Add per-deployment `service.name` via `microprofile-config.properties`
-4. Activate CDI in each WAR (`beans.xml`)
-5. Add `Server-Timing` response headers (`ServerTimingFilter.java`)
+3. Add per-deployment `service.name` via [`microprofile-config.properties`](app1/src/main/resources/META-INF/microprofile-config.properties)
+4. Activate CDI in each WAR ([`beans.xml`](app1/src/main/webapp/WEB-INF/beans.xml))
+5. Add `Server-Timing` response headers ([`ServerTimingFilter.java`](app1/src/main/java/com/example/app1/ServerTimingFilter.java))
 
 **OTel Collector**
 
 6. Check that the OTLP receiver has gRPC enabled (port 4317)
-7. Add a Prometheus receiver to scrape WildFly's metrics endpoint
+7. Add a Prometheus receiver to scrape WildFly's metrics endpoint ([`agent_config_debug.yaml`](../agent_config_debug.yaml))
 
 **Build** 8. Build and redeploy
 
@@ -49,6 +49,8 @@ to declare its own `service.name`.
 ## WildFly (application server)
 
 ### Step 1 — Enable the OpenTelemetry subsystem in standalone.xml
+
+**File:** [`wildfly-39.0.1.Final/standalone/configuration/standalone.xml`](wildfly-39.0.1.Final/standalone/configuration/standalone.xml)
 
 Add the extension to the `<extensions>` block:
 
@@ -74,6 +76,8 @@ Add the subsystem configuration (anywhere in the `<profile>` block):
 
 ### Step 2 — Remove the Splunk Java agent from standalone.conf
 
+**File:** [`wildfly-39.0.1.Final/bin/standalone.conf`](wildfly-39.0.1.Final/bin/standalone.conf)
+
 Remove the agent lines. No replacement JVM opts are needed — WildFly's built-in
 metrics subsystem already exposes JVM metrics over HTTP (see Step 7).
 
@@ -95,6 +99,8 @@ WildFly's per-deployment SDK instances initialise without conflict.
 ## Deployed applications
 
 ### Step 3 — Add per-deployment service name via MicroProfile Config
+
+**Files:** [`app1/src/main/resources/META-INF/microprofile-config.properties`](app1/src/main/resources/META-INF/microprofile-config.properties) · [`app2/src/main/resources/META-INF/microprofile-config.properties`](app2/src/main/resources/META-INF/microprofile-config.properties)
 
 In each WAR, create `src/main/resources/META-INF/microprofile-config.properties`:
 
@@ -129,6 +135,8 @@ otel.service.name=app2
 
 ### Step 4 — Activate CDI in each WAR
 
+**Files:** [`app1/src/main/webapp/WEB-INF/beans.xml`](app1/src/main/webapp/WEB-INF/beans.xml) · [`app2/src/main/webapp/WEB-INF/beans.xml`](app2/src/main/webapp/WEB-INF/beans.xml)
+
 CDI (Contexts and Dependency Injection) is the Jakarta EE mechanism for managing
 bean lifecycles and wiring components together at runtime. WildFly's OTel subsystem
 registers its JAX-RS tracing filter as a CDI bean. Without CDI being active in the
@@ -153,6 +161,8 @@ deployment for beans, including WildFly's subsystem-provided filter and any
 ---
 
 ### Step 5 — Add Server-Timing response headers
+
+**Files:** [`app1/pom.xml`](app1/pom.xml) · [`app2/pom.xml`](app2/pom.xml) · [`app1/.../ServerTimingFilter.java`](app1/src/main/java/com/example/app1/ServerTimingFilter.java) · [`app2/.../ServerTimingFilter.java`](app2/src/main/java/com/example/app2/ServerTimingFilter.java)
 
 The Splunk Java agent automatically adds `Server-Timing` headers containing the trace
 context, which browsers and APM tools use to correlate frontend and backend traces.
@@ -233,6 +243,8 @@ Access-Control-Expose-Headers: Server-Timing
 
 ### Step 6 — Check that the OTLP receiver has gRPC enabled
 
+**File:** [`../agent_config_debug.yaml`](../agent_config_debug.yaml)
+
 WildFly's SmallRye OTel implementation exports over **gRPC** (port 4317), not HTTP (4318).
 Most default OTel Collector configurations — including the Splunk distribution — already
 enable both protocols on these ports. Verify your collector config includes:
@@ -250,6 +262,8 @@ receivers:
 ---
 
 ### Step 7 — Add a Prometheus receiver to scrape WildFly's metrics endpoint
+
+**File:** [`../agent_config_debug.yaml`](../agent_config_debug.yaml)
 
 WildFly's `metrics` subsystem already exposes JVM and server metrics in Prometheus
 format at `http://localhost:9990/metrics` — no extra JVM opts or JARs required.
@@ -323,7 +337,7 @@ Trace context propagation (the parent/child span relationship) is preserved.
   (`@WithSpan`, `@SpanAttribute`) works alongside the automatic JAX-RS tracing provided
   by the subsystem. Child spans created via annotations are correctly nested under the
   parent span opened by WildFly's tracing filter, and all spans share the same trace ID.
-  See `app2/src/main/java/com/example/app2/CalculationService.java` for a working example:
+  See [`app2/src/main/java/com/example/app2/CalculationService.java`](app2/src/main/java/com/example/app2/CalculationService.java) for a working example:
   a CDI bean method annotated with `@WithSpan("simulate-calculation")` that records a
   span attribute via `@SpanAttribute("calculation.sleep_ms")`, invoked from `ValueResource`.
 

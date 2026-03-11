@@ -35,16 +35,16 @@ The OTel Collector is unaffected — it continues to receive standard OTLP data.
 
 ## Repository structure
 
-```
-├── start_agent.sh                  # Start collector, WildFly, or send a test span
-├── agent_config_debug.yaml         # OTel Collector config (debug/local)
-├── java-application-server/
-│   ├── build.sh                    # Build both WARs and copy to WildFly deployments
-│   ├── README.md                   # Step-by-step implementation guide
-│   ├── app1/                       # Example JAX-RS app (calls app2)
-│   ├── app2/                       # Example JAX-RS app (simulated calculation, @WithSpan demo)
-│   └── wildfly-39.0.1.Final/       # WildFly server
-```
+- [`start_agent.sh`](start_agent.sh) — start the collector, WildFly, or send a test span
+- [`agent_config_debug.yaml`](agent_config_debug.yaml) — OTel Collector config (debug/local)
+- `java-application-server/`
+  - [`build.sh`](java-application-server/build.sh) — build both WARs and copy to WildFly deployments
+  - [`README.md`](java-application-server/README.md) — step-by-step implementation guide
+  - [`app1/`](java-application-server/app1) — example JAX-RS app (calls app2)
+  - [`app2/`](java-application-server/app2) — example JAX-RS app (simulated calculation, `@WithSpan` demo)
+  - `wildfly-39.0.1.Final/`
+    - [`standalone/configuration/standalone.xml`](java-application-server/wildfly-39.0.1.Final/standalone/configuration/standalone.xml) — OTel subsystem config (Step 1)
+    - [`bin/standalone.conf`](java-application-server/wildfly-39.0.1.Final/bin/standalone.conf) — JVM options (Step 2)
 
 ## Prerequisites
 
@@ -69,10 +69,11 @@ export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
 
 This compiles both WARs and copies them into WildFly's `standalone/deployments/`
 directory. WildFly hot-deploys them automatically if it is already running.
+See [`java-application-server/build.sh`](java-application-server/build.sh).
 
 ## Starting components
 
-Use `start_agent.sh` to start each component. Run it without arguments for help:
+Use [`start_agent.sh`](start_agent.sh) to start each component. Run it without arguments for help:
 
 ```bash
 ./start_agent.sh
@@ -84,6 +85,8 @@ Start the OTel Collector first, then WildFly:
 ./start_agent.sh collector   # starts otelcol with agent_config_debug.yaml
 ./start_agent.sh wildfly     # starts WildFly standalone server
 ```
+
+The collector uses [`agent_config_debug.yaml`](agent_config_debug.yaml).
 
 To send a test span to verify the collector is receiving data:
 
