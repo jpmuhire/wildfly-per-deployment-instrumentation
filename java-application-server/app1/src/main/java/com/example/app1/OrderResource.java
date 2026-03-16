@@ -4,13 +4,12 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
+import jakarta.ws.rs.client.Client;
+import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.List;
 
 /**
@@ -40,29 +39,26 @@ public class OrderResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Transactional
     public Response createOrder(OrderRequest req) {
+        Client client = ClientBuilder.newClient();
         try {
-            // 1. Call app2 Pricing Service (generates cross-service trace)
-            HttpClient client = HttpClient.newHttpClient();
+            // 1. Call app2 Pricing Service using Jakarta REST Client
+            //    WildFly's OTel subsystem auto-injects traceparent header
             String body = String.format(
                 "{\"productName\":\"%s\",\"quantity\":%d}",
                 req.productName, req.quantity);
 
-            HttpRequest priceReq = HttpRequest.newBuilder()
-                    .uri(URI.create(APP2_PRICE_URL))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
+            Response priceResp = client.target(APP2_PRICE_URL)
+                    .request(MediaType.APPLICATION_JSON)
+                    .post(Entity.json(body));
 
-            HttpResponse<String> priceResp = client.send(priceReq, HttpResponse.BodyHandlers.ofString());
-
-            if (priceResp.statusCode() != 200) {
+            if (priceResp.getStatus() != 200) {
                 return Response.status(Response.Status.BAD_GATEWAY)
-                        .entity("{\"error\":\"Pricing service returned " + priceResp.statusCode() + "\"}")
+                        .entity("{\"error\":\"Pricing service returned " + priceResp.getStatus() + "\"}")
                         .build();
             }
 
             // 2. Parse total price from app2's response (simple JSON parse)
-            double totalPrice = parsePrice(priceResp.body());
+            double totalPrice = parsePrice(priceResp.readEntity(String.class));
 
             // 3. Persist order (generates JPA/Hibernate DB span)
             Order order = new Order(req.productName, req.quantity);
@@ -81,6 +77,8 @@ public class OrderResource {
             return Response.serverError()
                     .entity("{\"error\":\"" + e.getMessage() + "\"}")
                     .build();
+        } finally {
+            client.close();
         }
     }
 
