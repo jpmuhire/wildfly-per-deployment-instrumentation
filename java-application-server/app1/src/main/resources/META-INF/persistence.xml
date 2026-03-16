@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence
+                 https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+
+    <persistence-unit name="app1PU" transaction-type="JTA">
+        <!-- Uses WildFly's built-in H2 in-memory database -->
+        <jta-data-source>java:jboss/datasources/ExampleDS</jta-data-source>
+        <class>com.example.app1.Order</class>
+        <properties>
+            <!-- Auto-create tables on deploy (in-memory DB resets on restart) -->
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.format_sql" value="true"/>
+        </properties>
+    </persistence-unit>
+
+</persistence>
